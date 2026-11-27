@@ -5,13 +5,20 @@ it at <https://kkheehee123.github.io/korean-books/>.
 
 ## How the monthly rebuild works
 
-`.github/workflows/monthly-catalog-update.yml` runs on the 1st of every month
-(14:00 UTC) and from the **Run workflow** button on the Actions tab. It:
+`.github/workflows/monthly-catalog-update.yml` runs at **9 AM Eastern on the 1st
+of every month**, and from the **Run workflow** button on the Actions tab. It:
 
 1. crawls the whole FCPL Korean collection (`korean_book_finder.py --max 4200`),
 2. rebuilds the page from the cache (`--rebuild --out ../index.html`),
 3. refuses to publish a page that looks truncated,
 4. commits `index.html` plus the refreshed `cache.json` / `catalog_state.json`.
+
+GitHub cron is UTC and has no concept of DST, so 9 AM Eastern is two different
+UTC times: 13:00 in summer (EDT) and 14:00 in winter (EST). The workflow is
+scheduled at **both**, and a small `gate` job asks the tz database which one is
+really 9 AM in New York and skips the other — so exactly one run happens per
+month, and the skipped firing shows as "skipped" rather than failing. Manual
+runs bypass the gate and always proceed.
 
 ## Why the cache is committed
 
