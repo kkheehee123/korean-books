@@ -1,0 +1,6 @@
+# The workflow's shell blocks run on Ubuntu: CRLF there fails with
+# "bash: $'\r': command not found". Pin these to LF regardless of platform.
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.sh    text eol=lf
+*.py    text eol=lf

@@ -1,0 +1,37 @@
+# This repository is PUBLIC and its root is served by GitHub Pages.
+# Never commit credentials of any kind.
+
+# environment / secret files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets.*
+credentials.*
+*_secret*
+*.token
+
+# logs and run output
+*.log
+weekly_update.log
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# local build leftovers
+*.new
+index.html.new
+korean_books_*.html
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
