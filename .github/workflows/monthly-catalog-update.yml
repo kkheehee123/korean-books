@@ -1,0 +1,120 @@
+name: Monthly catalog update
+
+# Rebuilds and republishes https://kkheehee123.github.io/korean-books/
+#   1. crawl the whole FCPL Korean collection (cached books need no lookups)
+#   2. rebuild index.html at the repo root from the cache
+#   3. commit index.html + the refreshed cache so the next run stays incremental
+#
+# No secrets are required. The catalog and Aladin are public pages, and the
+# push uses the automatic GITHUB_TOKEN granted by `permissions: contents: write`.
+
+on:
+  schedule:
+    # 14:00 UTC on the 1st of every month = 9 AM EST / 10 AM EDT.
+    # GitHub cron is always UTC and may run late when the queue is busy.
+    - cron: "0 14 1 * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Max books to crawl"
+        default: "4200"
+        required: false
+      retry_misses:
+        description: "Re-try books that previously found no Korean title/cover"
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: write
+  # a push made with GITHUB_TOKEN does not reliably trigger the
+  # "deploy from a branch" Pages build, so the last step asks for one
+  pages: write
+
+# never let a manual run and the monthly run push over each other
+concurrency:
+  group: catalog-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      MAX_BOOKS: ${{ inputs.max || '4200' }}
+      RETRY: ${{ inputs.retry_misses && '--retry-misses' || '' }}
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: "1"
+      # Optional, non-secret page extras. Set them as repository *variables*
+      # (Settings > Secrets and variables > Actions > Variables), not secrets:
+      # both are visible in the published HTML.
+      KBF_FEEDBACK_URL: ${{ vars.KBF_FEEDBACK_URL }}
+      KBF_GOATCOUNTER_CODE: ${{ vars.KBF_GOATCOUNTER_CODE }}
+
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          # korean_book_finder.py is standard library only — nothing to install
+
+      - name: Crawl the FCPL Korean collection
+        working-directory: build
+        run: python korean_book_finder.py --max "$MAX_BOOKS" $RETRY
+
+      - name: Rebuild the page
+        working-directory: build
+        run: |
+          python korean_book_finder.py --rebuild --max "$MAX_BOOKS" \
+            --out "$RUNNER_TEMP/index.html"
+
+      - name: Check the new page before publishing it
+        run: |
+          new="$RUNNER_TEMP/index.html"
+          test -f "$new" || { echo "::error::rebuild wrote no page"; exit 1; }
+
+          bytes=$(wc -c < "$new")
+          books=$(grep -o 'class="rom"' "$new" | wc -l)
+          echo "New page: $bytes bytes, $books books."
+
+          # the live catalog is ~4,000 books / ~5.8 MB; refuse anything that
+          # looks truncated rather than publish a broken page
+          if [ "$books" -lt 3000 ] || [ "$bytes" -lt 1000000 ]; then
+            echo "::error::page looks truncated ($books books, $bytes bytes) — not publishing"
+            exit 1
+          fi
+          mv "$new" index.html
+
+      - name: Commit and publish
+        id: publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html build/cache.json build/catalog_state.json
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Monthly catalog update $(date -u +%Y-%m-%d)"
+            git push
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+            echo "Published https://kkheehee123.github.io/korean-books/"
+          fi
+
+      - name: Ask GitHub Pages to rebuild
+        if: steps.publish.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent
+
+      - name: Keep the page as an artifact even when nothing changed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: index-html
+          path: index.html
+          if-no-files-found: warn
+          retention-days: 14
