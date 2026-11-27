@@ -55,9 +55,17 @@ jobs:
         id: check
         env:
           EVENT: ${{ github.event_name }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           if [ "$EVENT" != "schedule" ]; then
             echo "Manual run — proceeding."
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # "Re-run jobs" on a failed monthly run happens whenever you noticed
+          # it, not at 9 AM. Clicking it is deliberate, so don't gate it out.
+          if [ "$ATTEMPT" != "1" ]; then
+            echo "Re-run (attempt $ATTEMPT) — proceeding regardless of the hour."
             echo "go=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
