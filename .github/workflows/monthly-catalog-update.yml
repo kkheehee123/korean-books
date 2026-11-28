@@ -22,7 +22,7 @@ on:
     inputs:
       max:
         description: "Max books to crawl"
-        default: "4200"
+        default: "6000"
         required: false
       retry_misses:
         description: "Re-try books that previously found no Korean title/cover"
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
-      MAX_BOOKS: ${{ inputs.max || '4200' }}
+      MAX_BOOKS: ${{ inputs.max || '6000' }}
       RETRY: ${{ inputs.retry_misses && '--retry-misses' || '' }}
       PYTHONIOENCODING: utf-8
       PYTHONUNBUFFERED: "1"
@@ -107,7 +107,7 @@ jobs:
 
       - name: Crawl the FCPL Korean collection
         working-directory: build
-        run: python korean_book_finder.py --max "$MAX_BOOKS" $RETRY
+        run: python korean_book_finder.py --max "$MAX_BOOKS" --require-complete $RETRY
 
       - name: Rebuild the page
         working-directory: build

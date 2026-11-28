@@ -1103,6 +1103,10 @@ def main():
                     help="Report only books not seen in any previous run")
     ap.add_argument("--retry-misses", action="store_true",
                     help="Re-attempt books whose Korean title wasn't found before")
+    ap.add_argument("--require-complete", action="store_true",
+                    help="Fail unless the crawl covered the whole catalog. For "
+                         "automation: a --max smaller than the collection would "
+                         "otherwise drop the oldest books without any error.")
     ap.add_argument("--rebuild", action="store_true",
                     help="Regenerate the HTML from cache only (no network)")
     ap.add_argument("--request", metavar="TITLE_OR_ISBN",
@@ -1166,6 +1170,25 @@ def main():
             break
         page += 1
         time.sleep(args.delay)
+    # Automation asks for the whole collection. If --max is below what the
+    # catalog lists, the newest-first crawl stops early and the oldest books
+    # quietly vanish from the page, with no error to notice. Refuse instead,
+    # before the slow lookups, so the run fails loudly and mails you.
+    if args.require_complete:
+        if total is None:
+            log("ERROR: could not read the catalog total, so this crawl "
+                "cannot be confirmed complete.")
+            sys.exit(1)
+        if args.max < total:
+            log("ERROR: the catalog lists %d books but --max is %d. The "
+                "oldest %d would be dropped — raise --max."
+                % (total, args.max, total - args.max))
+            sys.exit(1)
+        if len(books) < total:
+            log("ERROR: the catalog lists %d books but only %d came back; "
+                "the result pages stopped early." % (total, len(books)))
+            sys.exit(1)
+
     books = books[:args.max]
     if not books:
         log("No results found.")
