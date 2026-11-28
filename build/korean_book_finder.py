@@ -447,9 +447,9 @@ HTML_HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Korean Books — __QUERY__</title>
 <!-- home-screen icon; the files live in site/ (the published phone page) -->
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#faf5ec">
 <style>
   :root { --bg:#f6f4ef; --card:#ffffff; --ink:#1c1b18; --sub:#6b675e;
