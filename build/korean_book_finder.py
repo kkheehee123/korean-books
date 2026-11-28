@@ -450,7 +450,7 @@ HTML_HEAD = """<!doctype html>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#d32b1e">
+<meta name="theme-color" content="#faf5ec">
 <style>
   :root { --bg:#f6f4ef; --card:#ffffff; --ink:#1c1b18; --sub:#6b675e;
           --accent:#0f6b5c; --line:#e5e1d8; }
